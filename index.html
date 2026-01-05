@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProService - Plateforme Multi-Travaux</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .glass { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); }
+        .card-anim { transition: all 0.2s ease; }
+        .card-anim:hover { transform: translateY(-3px); }
+    </style>
+</head>
+<body class="bg-[#f1f5f9] min-h-screen text-slate-900">
+
+    <div id="toast" class="fixed top-5 right-5 z-[5000] transition-all duration-500 opacity-0 translate-y-[-20px] pointer-events-none">
+        <div class="bg-indigo-600 text-white px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-4">
+            <i class="fas fa-bell"></i>
+            <span id="toastMsg" class="font-bold text-sm">Action réussie</span>
+        </div>
+    </div>
+
+    <nav id="navbar" class="hidden glass sticky top-0 z-[100] border-b border-slate-200">
+        <div class="container mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="location.reload()">
+                <div class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-indigo-200 shadow-lg">
+                    <i class="fas fa-tools text-white"></i>
+                </div>
+                <h1 class="font-black text-xl tracking-tighter text-slate-800">Pro<span class="text-indigo-600">Service</span></h1>
+            </div>
+            <div class="flex items-center gap-4">
+                <div class="text-right hidden sm:block">
+                    <p id="displayUser" class="font-bold text-sm leading-none"></p>
+                    <p id="displayRole" class="text-[10px] text-indigo-500 font-black uppercase"></p>
+                </div>
+                <button onclick="logout()" class="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors">
+                    <i class="fas fa-power-off"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div id="authBox" class="container mx-auto px-4 py-10 flex justify-center">
+        <div class="bg-white rounded-[2rem] shadow-xl p-8 w-full max-w-[500px] border border-slate-200">
+            <div class="text-center mb-8">
+                <h2 id="authTitle" class="text-3xl font-black text-slate-900 mb-2">Bienvenue</h2>
+                <p class="text-slate-400 text-sm">Connectez-vous pour accéder aux services</p>
+            </div>
+            
+            <form id="authForm" class="space-y-4">
+                <input type="text" id="user" required class="w-full p-4 bg-slate-50 rounded-xl border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Nom d'utilisateur">
+                <input type="password" id="pass" required class="w-full p-4 bg-slate-50 rounded-xl border-none ring-1 ring-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none" placeholder="Mot de passe">
+                
+                <div id="regFields" class="hidden space-y-4 pt-4 border-t mt-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <input type="text" id="nom" placeholder="Nom" class="p-4 bg-slate-50 rounded-xl ring-1 ring-slate-200 outline-none">
+                        <input type="text" id="prenom" placeholder="Prénom" class="p-4 bg-slate-50 rounded-xl ring-1 ring-slate-200 outline-none">
+                    </div>
+                    <input type="tel" id="tel" placeholder="N° de téléphone" class="w-full p-4 bg-slate-50 rounded-xl ring-1 ring-slate-200 outline-none">
+                    <input type="text" id="ville" placeholder="Ville" class="w-full p-4 bg-slate-50 rounded-xl ring-1 ring-slate-200 outline-none">
+                    <input type="text" id="adresse" placeholder="Adresse complète" class="w-full p-4 bg-slate-50 rounded-xl ring-1 ring-slate-200 outline-none">
+                    
+                    <select id="role" onchange="toggleProFields()" class="w-full p-4 bg-indigo-50 rounded-xl font-bold text-indigo-700 outline-none">
+                        <option value="buyer">Je suis un Client</option>
+                        <option value="pro">Je suis un Professionnel</option>
+                    </select>
+
+                    <div id="proDetails" class="hidden">
+                        <label class="text-[10px] font-black text-slate-400 uppercase ml-2 mb-1 block">Votre Profession</label>
+                        <select id="profession" class="w-full p-4 bg-slate-50 rounded-xl ring-1 ring-slate-200 outline-none font-bold">
+                            <option value="Plombier">Plombier</option>
+                            <option value="Électricien">Électricien</option>
+                            <option value="Soudeur">Soudeur</option>
+                            <option value="Maçon">Maçon</option>
+                            <option value="Peintre">Peintre</option>
+                            <option value="Menuisier">Menuisier</option>
+                            <option value="Mécanicien">Mécanicien</option>
+                            <option value="Climatisation">Expert Climatisation</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-slate-900 text-white py-4 rounded-xl font-black text-lg hover:bg-indigo-600 transition-all shadow-lg">CONTINUER</button>
+                <button type="button" onclick="toggleReg()" id="toggleBtn" class="w-full text-indigo-600 text-xs font-black mt-4 uppercase tracking-widest text-center">Créer un compte</button>
+            </form>
+        </div>
+    </div>
+
+    <main class="container mx-auto px-4 py-6">
+        
+        <section id="adminDash" class="hidden space-y-6">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex justify-between items-center">
+                <h2 class="text-xl font-black italic">Console de Gestion Admin</h2>
+                <span class="bg-indigo-100 text-indigo-600 px-4 py-1 rounded-full text-xs font-black uppercase" id="totalUsersCount">0 Utilisateurs</span>
+            </div>
+            <div id="adminList" class="grid gap-4"></div>
+        </section>
+
+        <section id="buyerDash" class="hidden space-y-8">
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
+                <h2 class="text-xl font-black mb-4"><i class="fas fa-search mr-2 text-indigo-500"></i>Trouver un professionnel</h2>
+                <div class="grid md:grid-cols-3 gap-4">
+                    <input type="text" id="searchVille" oninput="renderBuyer()" placeholder="Filtrer par Ville..." class="p-4 bg-slate-50 rounded-xl outline-none ring-1 ring-slate-100">
+                    <select id="searchPro" onchange="renderBuyer()" class="p-4 bg-slate-50 rounded-xl outline-none ring-1 ring-slate-100 font-bold">
+                        <option value="">Toutes les professions</option>
+                            <option value="Plombier">Plombier</option>
+                            <option value="Électricien">Électricien</option>
+                            <option value="Soudeur">Soudeur</option>
+                            <option value="Maçon">Maçon</option>
+                            <option value="Peintre">Peintre</option>
+                            <option value="Menuisier">Menuisier</option>
+                            <option value="Mécanicien">Mécanicien</option>
+                            <option value="Climatisation">Expert Climatisation</option>
+                    </select>
+                    <button class="bg-indigo-600 text-white rounded-xl font-bold">Rechercher</button>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 space-y-4">
+                    <h3 class="font-black text-slate-500 uppercase text-xs tracking-widest ml-2">Professionnels à proximité</h3>
+                    <div id="availablePros" class="grid sm:grid-cols-2 gap-4"></div>
+                </div>
+                <div class="space-y-4">
+                    <h3 class="font-black text-slate-500 uppercase text-xs tracking-widest ml-2">Mes Demandes</h3>
+                    <div id="myRequests" class="space-y-4"></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="proDash" class="hidden space-y-6">
+            <div class="p-8 bg-slate-900 rounded-[2rem] text-white flex justify-between items-center shadow-2xl">
+                <div>
+                    <h2 class="text-2xl font-black italic" id="proHello">Espace Pro</h2>
+                    <p id="proSpecialtyInfo" class="text-indigo-400 text-[10px] font-black uppercase tracking-widest"></p>
+                </div>
+                <div class="text-right">
+                    <p class="text-[10px] font-bold text-slate-400 uppercase">Missions Réussies</p>
+                    <p id="proWorkCount" class="text-3xl font-black">0</p>
+                </div>
+            </div>
+            <div id="proMissions" class="grid md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        </section>
+
+    </main>
+
+    <div id="modalDevis" class="hidden fixed inset-0 bg-slate-900/80 backdrop-blur-md z-[2000] flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-[2rem] p-8 shadow-2xl">
+            <h3 class="text-2xl font-black mb-6 italic">Envoyer un Devis</h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase ml-2 mb-1 block">Montant estimé (DA)</label>
+                    <input type="number" id="devisAmount" class="w-full p-4 bg-slate-50 rounded-xl font-bold outline-none ring-1 ring-slate-200">
+                </div>
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase ml-2 mb-1 block">Note ou Détails</label>
+                    <textarea id="devisNote" rows="3" class="w-full p-4 bg-slate-50 rounded-xl outline-none ring-1 ring-slate-200"></textarea>
+                </div>
+                <div class="flex gap-3 pt-4">
+                    <button onclick="closeDevis()" class="flex-1 py-4 font-bold text-slate-400">Annuler</button>
+                    <button id="btnSendDevis" class="flex-1 bg-indigo-600 text-white rounded-xl font-bold shadow-lg">Envoyer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="msgModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[1000] flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-2xl h-[80vh] rounded-[2.5rem] flex flex-col overflow-hidden shadow-2xl">
+            <div class="p-6 border-b flex justify-between items-center bg-slate-50">
+                <h3 id="chatWith" class="font-black italic text-lg">Chat</h3>
+                <button onclick="closeMessenger()" class="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="chatBox" class="flex-1 p-6 overflow-y-auto space-y-4 bg-white"></div>
+            <div class="p-4 bg-slate-50 border-t flex gap-2">
+                <input type="text" id="msgInput" class="flex-1 p-3 rounded-xl border-none outline-none ring-1 ring-slate-200" placeholder="Votre message...">
+                <button onclick="sendMsg()" class="bg-indigo-600 text-white px-6 rounded-xl font-bold"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let state = {
+            users: JSON.parse(localStorage.getItem('ps_users')) || [{username:'admin', password:'123', role:'admin', nom:'Admin', prenom:'Système'}],
+            reqs: JSON.parse(localStorage.getItem('ps_reqs')) || [],
+            chats: JSON.parse(localStorage.getItem('ps_chats')) || [],
+            curUser: null,
+            selContact: null,
+            activeReqId: null
+        };
+
+        const sync = () => {
+            localStorage.setItem('ps_users', JSON.stringify(state.users));
+            localStorage.setItem('ps_reqs', JSON.stringify(state.reqs));
+            localStorage.setItem('ps_chats', JSON.stringify(state.chats));
+        };
+
+        const toast = (m) => {
+            const t = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = m;
+            t.classList.replace('opacity-0', 'opacity-100');
+            t.classList.replace('translate-y-[-20px]', 'translate-y-0');
+            setTimeout(() => {
+                t.classList.replace('opacity-100', 'opacity-0');
+                t.classList.replace('translate-y-0', 'translate-y-[-20px]');
+            }, 3000);
+        };
+
+        function toggleReg() {
+            const isL = document.getElementById('authTitle').innerText === "Bienvenue";
+            document.getElementById('authTitle').innerText = isL ? "Inscription" : "Bienvenue";
+            document.getElementById('regFields').classList.toggle('hidden');
+            document.getElementById('toggleBtn').innerText = isL ? "J'ai déjà un compte" : "Créer un compte professionnel";
+        }
+
+        function toggleProFields() {
+            document.getElementById('proDetails').classList.toggle('hidden', document.getElementById('role').value !== 'pro');
+        }
+
+        document.getElementById('authForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const u = document.getElementById('user').value.trim();
+            const p = document.getElementById('pass').value;
+
+            if(document.getElementById('authTitle').innerText === "Inscription") {
+                const role = document.getElementById('role').value;
+                const newUser = { 
+                    username:u, password:p, role:role, 
+                    nom: document.getElementById('nom').value,
+                    prenom: document.getElementById('prenom').value,
+                    tel: document.getElementById('tel').value,
+                    ville: document.getElementById('ville').value,
+                    adresse: document.getElementById('adresse').value
+                };
+                if(role === 'pro') newUser.profession = document.getElementById('profession').value;
+                
+                state.users.push(newUser); sync(); 
+                toast("Compte créé avec succès !"); toggleReg();
+            } else {
+                const user = state.users.find(x => x.username === u && x.password === p);
+                if(user) {
+                    state.curUser = user;
+                    document.getElementById('authBox').classList.add('hidden');
+                    document.getElementById('navbar').classList.remove('hidden');
+                    document.getElementById('displayUser').innerText = `${user.prenom} ${user.nom}`;
+                    document.getElementById('displayRole').innerText = user.profession || user.role;
+                    render();
+                } else toast("Identifiants incorrects");
+            }
+        });
+
+        function logout() { location.reload(); }
+
+        function render() {
+            const r = state.curUser.role;
+            document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+            
+            if(r === 'admin') { document.getElementById('adminDash').classList.remove('hidden'); renderAdmin(); }
+            else if(r === 'pro') { document.getElementById('proDash').classList.remove('hidden'); renderPro(); }
+            else { document.getElementById('buyerDash').classList.remove('hidden'); renderBuyer(); }
+        }
+
+        // --- CLIENT LOGIC ---
+        function renderBuyer() {
+            const vFilter = document.getElementById('searchVille').value.toLowerCase();
+            const pFilter = document.getElementById('searchPro').value;
+
+            // Pros disponibles
+            const pros = state.users.filter(u => u.role === 'pro' && 
+                u.ville.toLowerCase().includes(vFilter) && 
+                (pFilter === "" || u.profession === pFilter)
+            );
+
+            document.getElementById('availablePros').innerHTML = pros.map(p => `
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 card-anim shadow-sm">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-full flex items-center justify-center font-black">
+                            ${p.prenom[0]}${p.nom[0]}
+                        </div>
+                        <div>
+                            <p class="font-black text-slate-800">${p.prenom} ${p.nom}</p>
+                            <p class="text-[10px] font-black text-indigo-500 uppercase">${p.profession}</p>
+                        </div>
+                    </div>
+                    <div class="text-xs text-slate-500 space-y-1 mb-4">
+                        <p><i class="fas fa-map-marker-alt mr-2"></i>${p.ville} - ${p.adresse}</p>
+                        <p><i class="fas fa-phone mr-2"></i>${p.tel}</p>
+                    </div>
+                    <button onclick="requestService('${p.username}')" class="w-full py-3 bg-slate-900 text-white rounded-xl text-xs font-black uppercase tracking-wider">Demander Service</button>
+                </div>
+            `).join('');
+
+            // Mes Demandes
+            const myReqs = state.reqs.filter(r => r.buyer === state.curUser.username);
+            document.getElementById('myRequests').innerHTML = myReqs.map(r => `
+                <div class="bg-white p-5 rounded-2xl border-l-4 ${r.status === 'Finalisé' ? 'border-green-500' : 'border-indigo-500'} shadow-sm">
+                    <div class="flex justify-between items-start mb-2">
+                        <p class="font-black text-sm">${r.proName} (${r.proProfession})</p>
+                        <span class="text-[9px] font-black px-2 py-1 bg-slate-100 rounded-md uppercase">${r.status}</span>
+                    </div>
+                    
+                    ${r.devis ? `
+                        <div class="mt-3 p-3 bg-indigo-50 rounded-xl border border-indigo-100">
+                            <p class="text-[10px] font-black text-indigo-600 uppercase">Devis reçu</p>
+                            <p class="text-lg font-black">${r.devis.amount} DA</p>
+                            <p class="text-xs italic text-slate-500 mb-2">"${r.devis.note}"</p>
+                            ${r.status === 'Devis envoyé' ? `
+                                <div class="flex gap-2">
+                                    <button onclick="updateReqStatus(${r.id}, 'Accepté')" class="flex-1 bg-green-500 text-white py-2 rounded-lg text-[10px] font-bold">Accepter</button>
+                                    <button onclick="updateReqStatus(${r.id}, 'Annulé')" class="flex-1 bg-red-500 text-white py-2 rounded-lg text-[10px] font-bold">Refuser</button>
+                                </div>
+                            ` : ''}
+                        </div>
+                    ` : ''}
+
+                    <div class="flex gap-2 mt-4">
+                        <button onclick="openChat('${r.pro}')" class="flex-1 py-2 bg-slate-100 rounded-lg text-[10px] font-bold uppercase"><i class="far fa-comment-dots mr-1"></i> Chat</button>
+                        ${r.status !== 'Finalisé' && r.status !== 'Annulé' ? `<button onclick="updateReqStatus(${r.id}, 'Annulé')" class="py-2 px-3 text-red-500 text-[10px] font-bold uppercase">Annuler</button>` : ''}
+                        ${r.status === 'Accepté' ? `<button onclick="finishService(${r.id})" class="flex-1 py-2 bg-green-600 text-white rounded-lg text-[10px] font-bold uppercase">Terminé ?</button>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function requestService(proUsername) {
+            const pro = state.users.find(u => u.username === proUsername);
+            const newReq = {
+                id: Date.now(),
+                buyer: state.curUser.username,
+                pro: proUsername,
+                proName: pro.prenom + " " + pro.nom,
+                proProfession: pro.profession,
+                status: 'En attente',
+                devis: null,
+                rating: null
+            };
+            state.reqs.unshift(newReq);
+            sync(); renderBuyer(); toast("Demande envoyée au professionnel !");
+        }
+
+        // --- PRO LOGIC ---
+        function renderPro() {
+            const missions = state.reqs.filter(r => r.pro === state.curUser.username);
+            document.getElementById('proHello').innerText = `Bonjour ${state.curUser.prenom}`;
+            document.getElementById('proSpecialtyInfo').innerText = `${state.curUser.profession} • ${state.curUser.ville}`;
+            document.getElementById('proWorkCount').innerText = missions.filter(m => m.status === 'Finalisé').length;
+
+            document.getElementById('proMissions').innerHTML = missions.map(r => `
+                <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+                    <div class="flex justify-between mb-4">
+                        <h4 class="font-black text-lg">${r.buyer}</h4>
+                        <span class="text-[9px] font-black px-3 py-1 bg-slate-900 text-white rounded-full uppercase">${r.status}</span>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <button onclick="openChat('${r.buyer}')" class="w-full py-3 bg-indigo-50 text-indigo-600 rounded-xl font-bold text-xs">DISCUTER AVEC LE CLIENT</button>
+                        
+                        ${r.status === 'En attente' ? `
+                            <button onclick="openDevisModal(${r.id})" class="w-full py-3 bg-green-600 text-white rounded-xl font-bold text-xs uppercase tracking-widest">Envoyer un Devis</button>
+                        ` : ''}
+
+                        ${r.status === 'Accepté' ? `
+                            <div class="p-4 bg-green-50 text-green-700 rounded-xl text-center font-bold text-xs border border-green-100">
+                                DEVIS ACCEPTÉ - TRAVAUX EN COURS
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openDevisModal(id) {
+            state.activeReqId = id;
+            document.getElementById('modalDevis').classList.remove('hidden');
+        }
+
+        function closeDevis() { document.getElementById('modalDevis').classList.add('hidden'); }
+
+        document.getElementById('btnSendDevis').onclick = () => {
+            const amount = document.getElementById('devisAmount').value;
+            const note = document.getElementById('devisNote').value;
+            if(!amount) return toast("Entrez un montant");
+
+            const req = state.reqs.find(r => r.id === state.activeReqId);
+            req.devis = { amount, note };
+            req.status = 'Devis envoyé';
+            sync(); renderPro(); closeDevis(); toast("Devis envoyé au client !");
+        };
+
+        // --- ADMIN LOGIC ---
+        function renderAdmin() {
+            document.getElementById('totalUsersCount').innerText = `${state.users.length} Utilisateurs`;
+            document.getElementById('adminList').innerHTML = state.users.map(u => `
+                <div class="bg-white p-4 rounded-xl border border-slate-200 flex justify-between items-center">
+                    <div>
+                        <p class="font-bold">${u.prenom} ${u.nom} <span class="text-xs text-slate-400">(${u.username})</span></p>
+                        <p class="text-[10px] font-black text-indigo-500 uppercase">${u.role} ${u.profession ? ' - '+u.profession : ''}</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="deleteUser('${u.username}')" class="text-red-500 p-2"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function deleteUser(username) {
+            if(username === 'admin') return;
+            state.users = state.users.filter(u => u.username !== username);
+            sync(); renderAdmin();
+        }
+
+        // --- UTILS ---
+        function updateReqStatus(id, newStatus) {
+            const req = state.reqs.find(r => r.id === id);
+            req.status = newStatus;
+            sync(); render();
+            toast(`Statut mis à jour : ${newStatus}`);
+        }
+
+        function finishService(id) {
+            const rating = prompt("Service terminé ! Notez le professionnel sur 5 :");
+            const req = state.reqs.find(r => r.id === id);
+            req.status = 'Finalisé';
+            req.rating = rating;
+            sync(); render();
+            toast("Merci pour votre avis !");
+        }
+
+        // --- CHAT LOGIC ---
+        function openChat(username) {
+            state.selContact = username;
+            document.getElementById('chatWith').innerText = `Chat avec ${username}`;
+            document.getElementById('msgModal').classList.remove('hidden');
+            loadMsgs();
+        }
+
+        function closeMessenger() { document.getElementById('msgModal').classList.add('hidden'); }
+
+        function loadMsgs() {
+            if(!state.selContact) return;
+            const msgs = state.chats.filter(m => 
+                (m.from === state.curUser.username && m.to === state.selContact) || 
+                (m.from === state.selContact && m.to === state.curUser.username)
+            );
+            document.getElementById('chatBox').innerHTML = msgs.map(m => `
+                <div class="flex ${m.from === state.curUser.username ? 'justify-end' : 'justify-start'}">
+                    <div class="max-w-[80%] p-3 rounded-2xl ${m.from === state.curUser.username ? 'bg-indigo-600 text-white' : 'bg-slate-100'} text-sm font-medium">
+                        ${m.text}
+                    </div>
+                </div>`).join('');
+            const cb = document.getElementById('chatBox');
+            cb.scrollTop = cb.scrollHeight;
+        }
+
+        function sendMsg() {
+            const i = document.getElementById('msgInput');
+            if(!i.value.trim()) return;
+            state.chats.push({ from: state.curUser.username, to: state.selContact, text: i.value.trim() });
+            i.value = ''; sync(); loadMsgs();
+        }
+    </script>
+</body>
+</html>
